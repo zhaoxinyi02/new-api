@@ -65,6 +65,28 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
         size: 200,
       },
       {
+        accessorFn: (row) => row.plan.category || '',
+        id: 'category',
+        header: t('Plan Category'),
+        meta: { mobileHidden: true },
+        cell: ({ row }) => {
+          const category = row.original.plan.category
+          if (!category) {
+            return (
+              <span className='text-muted-foreground'>{t('Ungrouped')}</span>
+            )
+          }
+          return (
+            <BadgeCell>
+              <StatusBadge variant='neutral' copyable={false}>
+                {category}
+              </StatusBadge>
+            </BadgeCell>
+          )
+        },
+        size: 140,
+      },
+      {
         accessorFn: (row) => row.plan.price_amount,
         id: 'price',
         header: t('Price'),

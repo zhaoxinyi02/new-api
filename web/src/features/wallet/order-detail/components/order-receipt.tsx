@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { StatusBadge } from '@/components/status-badge'
-import { useStatus } from '@/hooks/use-status'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import {
@@ -42,7 +41,6 @@ import { ReceiptPlanCard } from './receipt-plan-card'
  */
 export function OrderReceipt(props: { detail: TopupOrderDetail }) {
   const { t } = useTranslation()
-  const { status } = useStatus()
 
   const order = props.detail.order
   const statusConfig = getStatusConfig(order.status)
@@ -51,7 +49,6 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
   const payer = props.detail.payer || `${t('Account code')}: ${accountCode}`
   const seller = props.detail.seller
   const platform = props.detail.platform
-  const salesChannel = status?.system_name
 
   const orderFields: ReceiptField[] = [
     { label: t('Order type'), value: t('New purchase') },
@@ -62,9 +59,6 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
     { label: t('Buyer account'), value: payer },
     { label: t('Payer account'), value: payer },
   ]
-  if (salesChannel) {
-    orderFields.push({ label: t('Sales channel'), value: salesChannel })
-  }
   if (seller) {
     orderFields.push({ label: t('Seller account'), value: seller })
     orderFields.push({ label: t('Service entity'), value: seller })

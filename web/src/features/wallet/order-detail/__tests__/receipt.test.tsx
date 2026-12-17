@@ -112,7 +112,7 @@ beforeEach(async () => {
   })
 })
 
-/** Mock `/api/status` (branding) and the order endpoint behind one axios spy. */
+/** Mock the `/api/status` payload and the order endpoint behind one axios spy. */
 function mockApi(orderResponse: () => Promise<{ data: unknown }>): void {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url.startsWith('/api/user/topup/')) {
@@ -172,8 +172,9 @@ it('renders every receipt section from the order returned by the API', async () 
 
   // Order identity and ownership.
   expect(screen.getByText('新购')).toBeVisible()
-  // The sales channel is read from the shared /api/status payload.
-  expect(await screen.findByText('澜算中转站')).toBeVisible()
+  // The receipt no longer names the sales channel; the brand still shows in
+  // the page header, so absence is checked on the receipt field label.
+  expect(screen.queryByText('售卖渠道')).not.toBeInTheDocument()
   // The raw user id is never printed; receipts show the derived account code.
   expect(screen.queryByText(/用户 ID/)).not.toBeInTheDocument()
   expect(screen.getAllByText(/^LS[0-9A-Z]{10}$/).length).toBeGreaterThan(0)

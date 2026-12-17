@@ -705,6 +705,9 @@ func GetTopUpDetail(c *gin.Context) {
 		"order":  topUp,
 		"payer":  payer,
 		"seller": paymentSellerName(),
+		// The trading platform an order was settled through; empty unless the
+		// order records one, which keeps the receipts of older orders unchanged.
+		"platform": "",
 		// Opaque display code derived from the account id; receipts and the
 		// stamped PDF print this instead of the raw id so the documents leak
 		// no signal about the platform's account count.
@@ -734,6 +737,9 @@ func GetTopUpDetail(c *gin.Context) {
 		}
 		if seller := strings.TrimSpace(subOrder.Seller); seller != "" {
 			detail["seller"] = seller
+		}
+		if platform := strings.TrimSpace(subOrder.Platform); platform != "" {
+			detail["platform"] = platform
 		}
 		if plan, err := model.GetSubscriptionPlanById(subOrder.PlanId); err == nil && plan != nil {
 			detail["plan"] = plan

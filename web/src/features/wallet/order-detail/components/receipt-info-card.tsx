@@ -27,10 +27,13 @@ export interface ReceiptField {
   value: ReactNode
   /** Render the value in a monospace font, for order and transaction numbers */
   mono?: boolean
+  /** Let the field span two columns, for long values such as a billing period */
+  wide?: boolean
 }
 
 /**
- * Titled group of receipt fields, used for the order and payment sections.
+ * Titled group of receipt fields. Fields flow across a small grid instead of
+ * stacking one per line, so a whole card reads left to right.
  */
 export function ReceiptInfoCard(props: {
   title: string
@@ -38,13 +41,14 @@ export function ReceiptInfoCard(props: {
 }) {
   return (
     <TitledCard title={props.title} disableHoverEffect>
-      <div className='divide-y'>
+      <div className='grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3'>
         {props.fields.map((field) => (
           <ReceiptRow
             key={field.label}
             label={field.label}
             value={field.value}
             mono={field.mono}
+            className={field.wide ? 'sm:col-span-2' : undefined}
           />
         ))}
       </div>

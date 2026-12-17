@@ -7410,7 +7410,8 @@
     "Download PDF": "下载 PDF",
     "Failed to generate the PDF, please try again": "PDF 生成失败，请重试",
     "Lansuan Technology": "澜算科技",
-    "Account code": "账号编号"
+    "Account code": "账号编号",
+    "Trading platform": "交易平台"
   },
   "{{hours}}-hour quota window": "{{hours}}小时额度窗口",
   "Weekly quota window": "每周额度窗口",

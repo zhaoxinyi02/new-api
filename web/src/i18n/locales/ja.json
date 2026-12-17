@@ -7410,7 +7410,8 @@
     "Download PDF": "PDF をダウンロード",
     "Failed to generate the PDF, please try again": "PDF の生成に失敗しました。再試行してください",
     "Lansuan Technology": "瀾算科技",
-    "Account code": "アカウントコード"
+    "Account code": "アカウントコード",
+    "Trading platform": "取引プラットフォーム"
   },
   "{{hours}}-hour quota window": "{{hours}}時間クォータウィンドウ",
   "Weekly quota window": "週間クォータウィンドウ",

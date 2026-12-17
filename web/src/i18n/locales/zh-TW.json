@@ -7410,7 +7410,8 @@
     "Download PDF": "下載 PDF",
     "Failed to generate the PDF, please try again": "PDF 產生失敗，請重試",
     "Lansuan Technology": "瀾算科技",
-    "Account code": "帳號編號"
+    "Account code": "帳號編號",
+    "Trading platform": "交易平台"
   },
   "{{hours}}-hour quota window": "{{hours}}小時額度視窗",
   "Weekly quota window": "每週額度視窗",

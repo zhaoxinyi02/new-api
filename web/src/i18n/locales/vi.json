@@ -7410,7 +7410,8 @@
     "Download PDF": "Tải PDF",
     "Failed to generate the PDF, please try again": "Tạo PDF thất bại, vui lòng thử lại",
     "Lansuan Technology": "Lansuan Technology",
-    "Account code": "Mã tài khoản"
+    "Account code": "Mã tài khoản",
+    "Trading platform": "Nền tảng giao dịch"
   },
   "{{hours}}-hour quota window": "Cửa hạn ngạch {{hours}} giờ",
   "Weekly quota window": "Cửa hạn ngạch tuần",

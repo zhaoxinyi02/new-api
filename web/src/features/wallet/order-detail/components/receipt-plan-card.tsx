@@ -72,6 +72,7 @@ export function ReceiptPlanCard(props: {
     fields.push({
       label: t('Validity Period'),
       value: `${formatTimestamp(subscription.start_time)} ~ ${formatTimestamp(subscription.end_time)}`,
+      wide: true,
     })
   } else {
     fields.push({ label: t('Validity Period'), value: formatDuration(plan, t) })

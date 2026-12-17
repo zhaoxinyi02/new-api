@@ -7410,7 +7410,8 @@
     "Download PDF": "Скачать PDF",
     "Failed to generate the PDF, please try again": "Не удалось создать PDF, попробуйте ещё раз",
     "Lansuan Technology": "Lansuan Technology",
-    "Account code": "Код аккаунта"
+    "Account code": "Код аккаунта",
+    "Trading platform": "Торговая платформа"
   },
   "{{hours}}-hour quota window": "Окно квоты {{hours}} ч",
   "Weekly quota window": "Недельное окно квоты",

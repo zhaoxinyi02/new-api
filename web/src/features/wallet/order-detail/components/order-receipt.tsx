@@ -50,6 +50,7 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
     props.detail.account_code ?? deriveAccountCode(order.user_id)
   const payer = props.detail.payer || `${t('Account code')}: ${accountCode}`
   const seller = props.detail.seller
+  const platform = props.detail.platform
   const salesChannel = status?.system_name
 
   const orderFields: ReceiptField[] = [
@@ -67,6 +68,9 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
   if (seller) {
     orderFields.push({ label: t('Seller account'), value: seller })
     orderFields.push({ label: t('Service entity'), value: seller })
+  }
+  if (platform) {
+    orderFields.push({ label: t('Trading platform'), value: platform })
   }
 
   const paymentFields: ReceiptField[] = [
@@ -111,15 +115,17 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
         />
       )}
 
-      <div className='grid gap-4 xl:grid-cols-2 xl:items-start'>
-        <ReceiptInfoCard title={t('Basic information')} fields={orderFields} />
-        <ReceiptInfoCard
-          title={t('Payment information')}
-          fields={paymentFields}
-        />
-      </div>
+      <ReceiptInfoCard title={t('Basic information')} fields={orderFields} />
+      <ReceiptInfoCard
+        title={t('Payment information')}
+        fields={paymentFields}
+      />
 
-      <ReceiptItemsCard order={order} plan={props.detail.plan} />
+      <ReceiptItemsCard
+        order={order}
+        plan={props.detail.plan}
+        invoice={props.detail.invoice}
+      />
     </>
   )
 }

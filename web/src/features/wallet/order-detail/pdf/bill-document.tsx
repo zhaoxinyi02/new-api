@@ -209,6 +209,12 @@ export const BillDocument = forwardRef<
           <span style={styles.infoLabel}>服务主体：</span>
           {seller}
         </div>
+        {props.detail.platform && (
+          <div>
+            <span style={styles.infoLabel}>交易平台：</span>
+            {props.detail.platform}
+          </div>
+        )}
         <div>
           <span style={styles.infoLabel}>支付渠道：</span>
           {t(getPaymentMethodName(order.payment_method, t))}

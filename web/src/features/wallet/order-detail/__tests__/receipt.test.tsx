@@ -90,6 +90,7 @@ const discountedPlanPurchaseDetail = {
     money: 3350,
   },
   seller: '邯郸辰伟网络科技有限公司',
+  platform: '佛山市中宏维纳服务有限公司',
   invoice: {
     original_money: 3375,
     discount_amount: 0,
@@ -198,8 +199,10 @@ it('renders every receipt section from the order returned by the API', async () 
   const backToWallet = screen.getByRole('button', { name: /返回钱包/ })
   expect(backToWallet).toHaveAttribute('href', '/wallet')
 
-  // A plain wallet top-up has no plan block.
+  // A plain wallet top-up has no plan block, and no trading platform line
+  // until an order records one.
   expect(screen.queryByText('套餐信息')).toBeNull()
+  expect(screen.queryByText('交易平台')).toBeNull()
 })
 
 it('renders a plan purchase instead of a wallet credit', async () => {
@@ -251,6 +254,31 @@ it('prints the stored breakdown and the selling entity of a discounted plan orde
     screen.getAllByText('邯郸辰伟网络科技有限公司').length
   ).toBeGreaterThanOrEqual(2)
   expect(screen.queryByText('湖北省澜算科技有限责任公司')).toBeNull()
+
+  // The trading platform the order settled through is printed next to the
+  // selling entity, on the receipt and in the stamped bill.
+  expect(screen.getByText('交易平台')).toBeVisible()
+  expect(
+    screen.getAllByText('佛山市中宏维纳服务有限公司').length
+  ).toBeGreaterThanOrEqual(2)
+})
+
+it('flows receipt fields across columns instead of one stacked list', async () => {
+  mockApi(async () => ({
+    data: { success: true, data: discountedPlanPurchaseDetail },
+  }))
+
+  renderPage()
+
+  // A field keeps its label and value on one line inside a column cell…
+  const orderType = await screen.findByText('新购')
+  const row = orderType.parentElement
+  expect(row).toHaveClass('flex')
+  expect(row).not.toHaveClass('justify-between')
+  // …and the fields sit in a multi-column grid instead of a vertical list.
+  const grid = row?.parentElement
+  expect(grid).toHaveClass('grid', 'sm:grid-cols-2', 'lg:grid-cols-3')
+  expect(grid).not.toHaveClass('divide-y')
 })
 
 it('shows the not-found state when the order cannot be loaded', async () => {

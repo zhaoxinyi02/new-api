@@ -351,6 +351,11 @@ export interface TopupOrderDetail {
    */
   seller: string
   /**
+   * Trading platform the order was settled through, when the order records
+   * one; orders without it print no trading platform line.
+   */
+  platform?: string
+  /**
    * Opaque display code derived server-side from the account id. Receipts and
    * the stamped PDF print this instead of the raw id so the documents leak no
    * signal about the platform's account count.

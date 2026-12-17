@@ -37,16 +37,12 @@ import {
 import { formatQuota } from '@/lib/format'
 
 import { getStatusConfig } from '../../lib/billing'
-import type { TopupRecord } from '../../types'
+import type { OrderInvoice, TopupRecord } from '../../types'
 
-/**
- * Order line items. Each order is a single product — a wallet credit, or the
- * plan an offline payment was applied to — so the table repeats the order
- * amounts per product as the reimbursement form expects them.
- */
 export function ReceiptItemsCard(props: {
   order: TopupRecord
   plan?: SubscriptionPlan | null
+  invoice?: OrderInvoice | null
 }) {
   const { t } = useTranslation()
   const statusConfig = getStatusConfig(props.order.status)
@@ -61,6 +57,17 @@ export function ReceiptItemsCard(props: {
   const configuration = props.plan
     ? `${t('Plan purchase')} · ${formatQuota(props.plan.total_amount)} / ${formatDuration(props.plan, t)}`
     : `${t('Credits added')} ${credited}`
+  // The line item repeats the stored breakdown, so the row adds up to the
+  // amount paid instead of printing the paid amount as the list price.
+  const original = formatLocalCurrencyAmount(
+    props.invoice?.original_money || props.order.money
+  )
+  const deduction = (amount: number) =>
+    amount > 0 ? `-${formatLocalCurrencyAmount(amount)}` : noDeduction
+  const points = t('{{amount}} ({{points}} points)', {
+    amount: deduction(props.invoice?.points_amount ?? 0),
+    points: props.invoice?.points_used ?? 0,
+  })
 
   return (
     <TitledCard title={t('Order items')} disableHoverEffect>
@@ -80,7 +87,6 @@ export function ReceiptItemsCard(props: {
             <TableHead className='text-right'>
               {t('Points deduction')}
             </TableHead>
-            <TableHead className='text-right'>{t('Amount to pay')}</TableHead>
             <TableHead className='text-right'>{t('Amount paid')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -98,11 +104,14 @@ export function ReceiptItemsCard(props: {
                 copyable={false}
               />
             </TableCell>
-            <TableCell className='text-right'>{money}</TableCell>
-            <TableCell className='text-right'>{noDeduction}</TableCell>
-            <TableCell className='text-right'>{noDeduction}</TableCell>
-            <TableCell className='text-right'>{noDeduction}</TableCell>
-            <TableCell className='text-right'>{money}</TableCell>
+            <TableCell className='text-right'>{original}</TableCell>
+            <TableCell className='text-right'>
+              {deduction(props.invoice?.discount_amount ?? 0)}
+            </TableCell>
+            <TableCell className='text-right'>
+              {deduction(props.invoice?.voucher_amount ?? 0)}
+            </TableCell>
+            <TableCell className='text-right'>{points}</TableCell>
             <TableCell className='text-right'>{money}</TableCell>
           </TableRow>
         </TableBody>

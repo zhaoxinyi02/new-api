@@ -245,6 +245,9 @@ type SubscriptionOrder struct {
 	// platform's configured payment receiver", which is what every order
 	// created by the purchase flow does.
 	Seller string `json:"seller" gorm:"type:varchar(128);not null;default:''"`
+	// Platform is the trading platform the order was settled through. Empty
+	// means the receipt prints no trading platform line.
+	Platform string `json:"platform" gorm:"type:varchar(128);not null;default:''"`
 
 	ProviderPayload string `json:"provider_payload" gorm:"type:text"`
 }

@@ -21,21 +21,28 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * One label/value line of an order receipt. Receipt values are order numbers
- * and amounts that get screenshotted as payment proof, so they keep their full
- * text and wrap instead of being truncated.
+ * One label/value pair of an order receipt. The pair sits on a single line so
+ * the receipt cards can lay their fields out in columns; values are order
+ * numbers and amounts that get screenshotted as payment proof, so they keep
+ * their full text and wrap instead of being truncated.
  */
 export function ReceiptRow(props: {
   label: string
   value: ReactNode
   mono?: boolean
+  className?: string
 }) {
   return (
-    <div className='flex items-start justify-between gap-4 py-2.5 text-sm'>
+    <div
+      className={cn(
+        'flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm',
+        props.className
+      )}
+    >
       <span className='text-muted-foreground shrink-0'>{props.label}</span>
       <span
         className={cn(
-          'min-w-0 text-right font-medium break-all',
+          'min-w-0 font-medium break-all',
           props.mono && 'font-mono'
         )}
       >

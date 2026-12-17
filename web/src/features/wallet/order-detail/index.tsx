@@ -63,7 +63,7 @@ export function WalletOrderDetail(props: { tradeNo: string }) {
         {orderQuery.data && <OrderPdfButton detail={orderQuery.data} />}
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-5'>
+        <div className='mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-5'>
           {body}
         </div>
       </SectionPageLayout.Content>

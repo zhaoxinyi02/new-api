@@ -105,6 +105,10 @@ func TestGetTopUpDetailReturnsPlanPurchase(t *testing.T) {
 		Status:          common.TopUpStatusSuccess,
 		CreateTime:      1791897638,
 		CompleteTime:    1791897700,
+		// Receipt fields stored on the plan order: the selling entity and the
+		// trading platform it was settled through.
+		Seller:   "邯郸辰伟网络科技有限公司",
+		Platform: "佛山市中宏维纳服务有限公司",
 	}).Error)
 	require.NoError(t, model.DB.Create(&model.UserSubscription{
 		UserId:      ownerId,
@@ -123,6 +127,8 @@ func TestGetTopUpDetailReturnsPlanPurchase(t *testing.T) {
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
 	data := body["data"].(map[string]any)
 
+	assert.Equal(t, "邯郸辰伟网络科技有限公司", data["seller"])
+	assert.Equal(t, "佛山市中宏维纳服务有限公司", data["platform"])
 	planPayload, ok := data["plan"].(map[string]any)
 	require.True(t, ok, "plan payload missing")
 	assert.Equal(t, "标准包月套餐", planPayload["title"])
@@ -166,8 +172,9 @@ func TestGetTopUpDetailReturnsReceiptFields(t *testing.T) {
 	assert.Equal(t, "微信流水 12345", order["note"])
 	assert.NotZero(t, order["create_time"])
 	assert.NotZero(t, order["complete_time"])
-	// A plain wallet top-up carries no plan purchase.
+	// A plain wallet top-up carries no plan purchase and no trading platform.
 	assert.Nil(t, data["plan"])
+	assert.Equal(t, "", data["platform"])
 	assert.Nil(t, data["subscription"])
 }
 

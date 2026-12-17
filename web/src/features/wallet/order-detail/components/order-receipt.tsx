@@ -23,13 +23,13 @@ import { StatusBadge } from '@/components/status-badge'
 import { useStatus } from '@/hooks/use-status'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
-import { deriveAccountCode } from '../pdf/account-code'
 import {
   formatTimestamp,
   getPaymentMethodName,
   getStatusConfig,
 } from '../../lib/billing'
 import type { TopupOrderDetail } from '../../types'
+import { deriveAccountCode } from '../pdf/account-code'
 import { ReceiptAmountCard } from './receipt-amount-card'
 import { ReceiptInfoCard, type ReceiptField } from './receipt-info-card'
 import { ReceiptItemsCard } from './receipt-items-card'
@@ -98,7 +98,11 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
         />
       </div>
 
-      <ReceiptAmountCard order={order} plan={props.detail.plan} />
+      <ReceiptAmountCard
+        order={order}
+        plan={props.detail.plan}
+        invoice={props.detail.invoice}
+      />
 
       {props.detail.plan && (
         <ReceiptPlanCard

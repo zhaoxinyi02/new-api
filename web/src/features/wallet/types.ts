@@ -322,6 +322,21 @@ export interface OfflinePayNoteRequest {
 }
 
 /**
+ * Receipt breakdown of a plan order: the list price the buyer was quoted, the
+ * three deduction rows the receipt prints, and the point count shown beside the
+ * points line. Present only for plan orders that carry a breakdown; a wallet
+ * top-up, and any order stored before breakdowns existed, has none and the
+ * receipt then prints the amount paid as the list price with no deductions.
+ */
+export interface OrderInvoice {
+  original_money: number
+  discount_amount: number
+  voucher_amount: number
+  points_amount: number
+  points_used: number
+}
+
+/**
  * Single top-up order receipt. The payer and the seller are resolved on the
  * server, because an administrator can open any order while a regular user only
  * sees their own.
@@ -330,7 +345,10 @@ export interface TopupOrderDetail {
   order: TopupRecord
   /** Username of the account that placed the order */
   payer: string
-  /** Legal entity behind the configured payment information */
+  /**
+   * Legal entity behind the configured payment information, or the entity that
+   * sold this particular order when the order names one.
+   */
   seller: string
   /**
    * Opaque display code derived server-side from the account id. Receipts and
@@ -345,6 +363,8 @@ export interface TopupOrderDetail {
   plan?: SubscriptionPlan | null
   /** The user's subscription for that plan, when one exists */
   subscription?: UserSubscription | null
+  /** Amount breakdown for a plan order; absent for wallet top-ups */
+  invoice?: OrderInvoice | null
 }
 
 export type TopupOrderDetailResponse = ApiResponse<TopupOrderDetail>

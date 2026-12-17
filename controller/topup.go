@@ -711,11 +711,30 @@ func GetTopUpDetail(c *gin.Context) {
 		"account_code": common.DeriveAccountCode(topUp.UserId),
 		"plan":         nil,
 		"subscription": nil,
+		"invoice":      nil,
 	}
 	// An offline payment can be applied to a plan instead of a wallet credit.
 	// Such an order keeps the same trade number but also owns a subscription
 	// order, which is what lets the receipt show the plan the customer bought.
 	if subOrder := model.GetSubscriptionOrderByTradeNo(topUp.TradeNo); subOrder != nil {
+		// The plan order carries the receipt breakdown (list price, deductions)
+		// and the entity that sold it. Orders created by the purchase flow leave
+		// both empty, so the list price falls back to the amount paid and the
+		// seller falls back to the platform's payment receiver.
+		listPrice := subOrder.OriginalMoney
+		if listPrice <= 0 {
+			listPrice = topUp.Money
+		}
+		detail["invoice"] = gin.H{
+			"original_money":  listPrice,
+			"discount_amount": subOrder.DiscountAmount,
+			"voucher_amount":  subOrder.VoucherAmount,
+			"points_amount":   subOrder.PointsAmount,
+			"points_used":     subOrder.PointsUsed,
+		}
+		if seller := strings.TrimSpace(subOrder.Seller); seller != "" {
+			detail["seller"] = seller
+		}
 		if plan, err := model.GetSubscriptionPlanById(subOrder.PlanId); err == nil && plan != nil {
 			detail["plan"] = plan
 			// GetAllUserSubscriptions is ordered by end_time desc, so the first

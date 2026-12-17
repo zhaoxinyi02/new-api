@@ -81,6 +81,24 @@ const planPurchaseDetail = {
   },
 }
 
+// A discounted plan order carries its own receipt breakdown and names the
+// entity that sold it, which overrides the platform's default payment receiver.
+const discountedPlanPurchaseDetail = {
+  ...planPurchaseDetail,
+  order: {
+    ...planPurchaseDetail.order,
+    money: 3350,
+  },
+  seller: '邯郸辰伟网络科技有限公司',
+  invoice: {
+    original_money: 3375,
+    discount_amount: 0,
+    voucher_amount: 0,
+    points_amount: 25,
+    points_used: 25,
+  },
+}
+
 const i18n = createInstance()
 
 beforeEach(async () => {
@@ -160,7 +178,9 @@ it('renders every receipt section from the order returned by the API', async () 
   expect(screen.getAllByText(/^LS[0-9A-Z]{10}$/).length).toBeGreaterThan(0)
   // The hidden PDF rasterization stage repeats receipt content off-screen.
   expect(screen.getAllByText('lansuan').length).toBeGreaterThanOrEqual(2)
-  expect(screen.getAllByText('湖北省澜算科技有限责任公司').length).toBeGreaterThanOrEqual(2)
+  expect(
+    screen.getAllByText('湖北省澜算科技有限责任公司').length
+  ).toBeGreaterThanOrEqual(2)
 
   // Payment section.
   expect(screen.getByText('扫码付款')).toBeVisible()
@@ -205,6 +225,32 @@ it('renders a plan purchase instead of a wallet credit', async () => {
   // The line item describes the plan purchase, not a top-up.
   expect(screen.getByText(/套餐购买/)).toBeVisible()
   expect(screen.queryByText('余额充值')).toBeNull()
+})
+
+it('prints the stored breakdown and the selling entity of a discounted plan order', async () => {
+  mockApi(async () => ({
+    data: { success: true, data: discountedPlanPurchaseDetail },
+  }))
+
+  renderPage()
+
+  expect(await screen.findByText('套餐信息')).toBeVisible()
+
+  // The list price and the deduction are printed as separate amounts, so the
+  // discount is visible instead of being folded into the paid amount.
+  expect(screen.getAllByText(/3,?375(\.\d+)?/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/3,?350(\.\d+)?/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/25（25 积分）/).length).toBeGreaterThan(0)
+  // Rows without a deduction stay visible at zero rather than disappearing.
+  expect(screen.getAllByText(/^-\s?[$¥]\s?0(\.\d+)?$/).length).toBeGreaterThan(
+    0
+  )
+
+  // The order names its own selling entity, which replaces the platform default.
+  expect(
+    screen.getAllByText('邯郸辰伟网络科技有限公司').length
+  ).toBeGreaterThanOrEqual(2)
+  expect(screen.queryByText('湖北省澜算科技有限责任公司')).toBeNull()
 })
 
 it('shows the not-found state when the order cannot be loaded', async () => {

@@ -230,6 +230,22 @@ type SubscriptionOrder struct {
 	CreateTime      int64  `json:"create_time"`
 	CompleteTime    int64  `json:"complete_time"`
 
+	// Receipt breakdown of a plan purchase. OriginalMoney is the list price the
+	// buyer was quoted and Money is what they actually paid; the three
+	// deduction columns are the receipt rows that close the gap, and PointsUsed
+	// is the point count printed beside the points line. Zero means "no
+	// breakdown on file", and the receipt then falls back to Money as the list
+	// price with no deductions.
+	OriginalMoney  float64 `json:"original_money" gorm:"type:decimal(10,2);not null;default:0"`
+	DiscountAmount float64 `json:"discount_amount" gorm:"type:decimal(10,2);not null;default:0"`
+	VoucherAmount  float64 `json:"voucher_amount" gorm:"type:decimal(10,2);not null;default:0"`
+	PointsAmount   float64 `json:"points_amount" gorm:"type:decimal(10,2);not null;default:0"`
+	PointsUsed     int64   `json:"points_used" gorm:"type:bigint;not null;default:0"`
+	// Seller is the entity this order was sold by. Empty means "use the
+	// platform's configured payment receiver", which is what every order
+	// created by the purchase flow does.
+	Seller string `json:"seller" gorm:"type:varchar(128);not null;default:''"`
+
 	ProviderPayload string `json:"provider_payload" gorm:"type:text"`
 }
 

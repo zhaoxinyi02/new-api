@@ -150,6 +150,11 @@ type SubscriptionPlan struct {
 	Title    string `json:"title" gorm:"type:varchar(128);not null"`
 	Subtitle string `json:"subtitle" gorm:"type:varchar(255);default:''"`
 
+	// Display grouping: plans sharing the same category are shown together on
+	// the plans page. The stored order is the plan list order, so the first
+	// plan of a category also fixes the category's position. Empty = ungrouped.
+	Category string `json:"category" gorm:"column:category;type:varchar(64);not null;default:''"`
+
 	// Display money amount (follow existing code style: float64 for money)
 	PriceAmount float64 `json:"price_amount" gorm:"type:decimal(10,6);not null;default:0"`
 	Currency    string  `json:"currency" gorm:"type:varchar(8);not null;default:'USD'"`

@@ -331,6 +331,25 @@ export function SubscriptionsMutateDrawer({
                 )}
               />
 
+              <FormField
+                control={form.control}
+                name='category'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Plan Category')}</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder={t('e.g. Value Plans')} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Plans sharing a category are grouped together on the plans page. Leave empty for no grouping.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                 <FormField
                   control={form.control}

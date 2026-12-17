@@ -51,18 +51,22 @@ import {
   updateBillingPreference,
 } from '@/features/subscriptions/api'
 import { SubscriptionPurchaseDialog } from '@/features/subscriptions/components/dialogs/subscription-purchase-dialog'
-import { formatDuration, formatResetPeriod } from '@/features/subscriptions/lib'
+import {
+  formatDuration,
+  formatResetPeriod,
+  groupPlansByCategory,
+} from '@/features/subscriptions/lib'
 import type {
   PlanRecord,
   UserSubscriptionRecord,
 } from '@/features/subscriptions/types'
-import { getEpayMethods, getOfflinePayMethods } from '../lib'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+import { getEpayMethods, getOfflinePayMethods } from '../lib'
 import type { TopupInfo } from '../types'
 
 interface SubscriptionPlansCardProps {
@@ -70,8 +74,6 @@ interface SubscriptionPlansCardProps {
   userQuota?: number
   onPurchaseSuccess?: () => void | Promise<void>
 }
-
-
 
 function getBillingPreferenceLabel(
   preference: string,
@@ -216,6 +218,10 @@ export function SubscriptionPlansCard({
     }
     return map
   }, [plans])
+
+  // Plans are served in a single ordered list; the category splits it into the
+  // sections the page renders.
+  const planSections = useMemo(() => groupPlansByCategory(plans), [plans])
 
   const getRemainingDays = (sub: UserSubscriptionRecord) => {
     const endTime = sub?.subscription?.end_time || 0
@@ -517,112 +523,131 @@ export function SubscriptionPlansCard({
           )}
         </div>
 
-        {/* Available plans grid */}
+        {/* Available plans grid, split into one section per category */}
         {plans.length > 0 ? (
-          <div className='grid grid-cols-1 gap-3 2xl:grid-cols-2 2xl:gap-4'>
-            {plans.map((p, index) => {
-              const plan = p?.plan
-              if (!plan) return null
-              const totalAmount = Number(plan.total_amount || 0)
-              const price = formatLocalCurrencyAmount(
-                Number(plan.price_amount || 0)
-              )
-              const isPopular = index === 0 && plans.length > 1
-              const limit = Number(plan.max_purchase_per_user || 0)
-              const count = planPurchaseCountMap.get(plan.id) || 0
-              const reached = limit > 0 && count >= limit
+          <div className='flex flex-col gap-4'>
+            {planSections.map((section) => (
+              <section
+                key={section.category || '__ungrouped__'}
+                className='flex flex-col gap-2'
+              >
+                {section.category ? (
+                  <h3 className='text-sm font-semibold'>{section.category}</h3>
+                ) : null}
+                <div className='grid grid-cols-1 gap-3 2xl:grid-cols-2 2xl:gap-4'>
+                  {section.plans.map((p, localIndex) => {
+                    const index = section.startIndex + localIndex
+                    const plan = p?.plan
+                    if (!plan) return null
+                    const totalAmount = Number(plan.total_amount || 0)
+                    const price = formatLocalCurrencyAmount(
+                      Number(plan.price_amount || 0)
+                    )
+                    const isPopular = index === 0 && plans.length > 1
+                    const limit = Number(plan.max_purchase_per_user || 0)
+                    const count = planPurchaseCountMap.get(plan.id) || 0
+                    const reached = limit > 0 && count >= limit
 
-              const benefits = [
-                `${t('Validity Period')}: ${formatDuration(plan, t)}`,
-                formatResetPeriod(plan, t) !== t('No Reset')
-                  ? `${t('Quota Reset')}: ${formatResetPeriod(plan, t)}`
-                  : null,
-                totalAmount > 0
-                  ? `${t('Total Quota')}: ${formatQuota(totalAmount)}`
-                  : `${t('Total Quota')}: ${t('Unlimited')}`,
-                limit > 0 ? `${t('Purchase Limit')}: ${limit}` : null,
-                plan.upgrade_group
-                  ? `${t('Upgrade Group')}: ${plan.upgrade_group}`
-                  : null,
-              ].filter(Boolean) as string[]
+                    const benefits = [
+                      `${t('Validity Period')}: ${formatDuration(plan, t)}`,
+                      formatResetPeriod(plan, t) !== t('No Reset')
+                        ? `${t('Quota Reset')}: ${formatResetPeriod(plan, t)}`
+                        : null,
+                      totalAmount > 0
+                        ? `${t('Total Quota')}: ${formatQuota(totalAmount)}`
+                        : `${t('Total Quota')}: ${t('Unlimited')}`,
+                      limit > 0 ? `${t('Purchase Limit')}: ${limit}` : null,
+                      plan.upgrade_group
+                        ? `${t('Upgrade Group')}: ${plan.upgrade_group}`
+                        : null,
+                    ].filter(Boolean) as string[]
 
-              return (
-                <Card
-                  key={plan.id}
-                  data-card-hover='false'
-                  className={cn(isPopular && 'border-primary/70 shadow-sm')}
-                >
-                  <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
-                    <div className='mb-2 flex items-start justify-between gap-3'>
-                      <div className='min-w-0'>
-                        <h4 className='truncate font-semibold'>
-                          {plan.title || t('Subscription Plans')}
-                        </h4>
-                        {plan.subtitle && (
-                          <p className='text-muted-foreground truncate text-xs'>
-                            {plan.subtitle}
-                          </p>
+                    return (
+                      <Card
+                        key={plan.id}
+                        data-card-hover='false'
+                        className={cn(
+                          isPopular && 'border-primary/70 shadow-sm'
                         )}
-                      </div>
-                      {isPopular && (
-                        <StatusBadge
-                          variant='info'
-                          copyable={false}
-                          className='shrink-0'
-                        >
-                          <Sparkles className='h-3 w-3' />
-                          {t('Recommended')}
-                        </StatusBadge>
-                      )}
-                    </div>
-
-                    <div className='py-2'>
-                      <span className='text-primary text-2xl font-bold'>
-                        {price}
-                      </span>
-                    </div>
-
-                    <div className='flex-1 space-y-1.5 pb-3'>
-                      {benefits.map((label) => (
-                        <div
-                          key={label}
-                          className='text-muted-foreground flex items-center gap-2 text-xs'
-                        >
-                          <Check className='text-primary h-3 w-3 shrink-0' />
-                          <span>{label}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <Separator className='mb-3' />
-
-                    {reached ? (
-                      <Tooltip>
-                        <TooltipTrigger render={<div />}>
-                          <Button variant='outline' className='w-full' disabled>
-                            {t('Limit Reached')}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {t('Purchase limit reached')} ({count}/{limit})
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <Button
-                        variant='outline'
-                        className='w-full'
-                        onClick={() => {
-                          setSelectedPlan(p)
-                          setPurchaseOpen(true)
-                        }}
                       >
-                        {t('Subscribe Now')}
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })}
+                        <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
+                          <div className='mb-2 flex items-start justify-between gap-3'>
+                            <div className='min-w-0'>
+                              <h4 className='truncate font-semibold'>
+                                {plan.title || t('Subscription Plans')}
+                              </h4>
+                              {plan.subtitle && (
+                                <p className='text-muted-foreground truncate text-xs'>
+                                  {plan.subtitle}
+                                </p>
+                              )}
+                            </div>
+                            {isPopular && (
+                              <StatusBadge
+                                variant='info'
+                                copyable={false}
+                                className='shrink-0'
+                              >
+                                <Sparkles className='h-3 w-3' />
+                                {t('Recommended')}
+                              </StatusBadge>
+                            )}
+                          </div>
+
+                          <div className='py-2'>
+                            <span className='text-primary text-2xl font-bold'>
+                              {price}
+                            </span>
+                          </div>
+
+                          <div className='flex-1 space-y-1.5 pb-3'>
+                            {benefits.map((label) => (
+                              <div
+                                key={label}
+                                className='text-muted-foreground flex items-center gap-2 text-xs'
+                              >
+                                <Check className='text-primary h-3 w-3 shrink-0' />
+                                <span>{label}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <Separator className='mb-3' />
+
+                          {reached ? (
+                            <Tooltip>
+                              <TooltipTrigger render={<div />}>
+                                <Button
+                                  variant='outline'
+                                  className='w-full'
+                                  disabled
+                                >
+                                  {t('Limit Reached')}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {t('Purchase limit reached')} ({count}/{limit})
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Button
+                              variant='outline'
+                              className='w-full'
+                              onClick={() => {
+                                setSelectedPlan(p)
+                                setPurchaseOpen(true)
+                              }}
+                            >
+                              {t('Subscribe Now')}
+                            </Button>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         ) : (
           <p className='text-muted-foreground py-4 text-center text-sm'>

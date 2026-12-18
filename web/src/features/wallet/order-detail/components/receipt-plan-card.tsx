@@ -97,6 +97,8 @@ export function ReceiptPlanCard(props: {
       title={t('Plan information')}
       description={plan.subtitle || undefined}
       disableHoverEffect
+      className='h-full'
+      contentClassName='flex-1'
       action={
         subscription ? (
           <Badge

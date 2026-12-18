@@ -58,7 +58,12 @@ export function ReceiptInfoCard(props: {
   fields: ReceiptField[]
 }) {
   return (
-    <TitledCard title={props.title} disableHoverEffect>
+    <TitledCard
+      title={props.title}
+      disableHoverEffect
+      className='h-full'
+      contentClassName='flex-1'
+    >
       <ReceiptFieldGrid fields={props.fields} />
     </TitledCard>
   )

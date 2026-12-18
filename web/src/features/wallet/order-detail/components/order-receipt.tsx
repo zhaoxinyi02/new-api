@@ -47,7 +47,6 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
     props.detail.account_code ?? deriveAccountCode(order.user_id)
   const payer = props.detail.payer || `${t('Account code')}: ${accountCode}`
   const seller = props.detail.seller
-  const platform = props.detail.platform
 
   // Plan receipts name the models the granted points can call. The list is the
   // buyer's current entitlement, so a plan purchase is only queried for it.
@@ -70,12 +69,11 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
     { label: t('Buyer account'), value: payer },
     { label: t('Payer account'), value: payer },
   ]
+  // The receipt carries the service entity and nothing else about who sold the
+  // order: the trading platform is already the page brand above, so repeating
+  // it here only competed with the entity a reimbursement form asks for.
   if (seller) {
-    orderFields.push({ label: t('Seller account'), value: seller })
     orderFields.push({ label: t('Service entity'), value: seller })
-  }
-  if (platform) {
-    orderFields.push({ label: t('Trading platform'), value: platform })
   }
 
   return (
@@ -105,7 +103,7 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
           needing a scroll per section. Narrower windows keep the single column
           the way the receipt has always stacked. */}
       <div className='flex flex-col gap-4 xl:gap-5'>
-        <div className='grid grid-cols-1 items-start gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
+        <div className='grid grid-cols-1 gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
           {props.detail.plan && (
             <div className='min-w-0 min-[1800px]:col-span-7'>
               <ReceiptPlanCard
@@ -129,7 +127,7 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
           </div>
         </div>
 
-        <div className='grid grid-cols-1 items-start gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
+        <div className='grid grid-cols-1 gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
           <div className='min-w-0 min-[1800px]:col-span-7'>
             <ReceiptItemsCard
               order={order}

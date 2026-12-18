@@ -74,7 +74,12 @@ export function ReceiptItemsCard(props: {
   const instanceId = props.subscription ? `#${props.subscription.id}` : '-'
 
   return (
-    <TitledCard title={t('Order items')} disableHoverEffect>
+    <TitledCard
+      title={t('Order items')}
+      disableHoverEffect
+      className='h-full'
+      contentClassName='flex-1'
+    >
       <Table>
         <TableHeader>
           <TableRow>

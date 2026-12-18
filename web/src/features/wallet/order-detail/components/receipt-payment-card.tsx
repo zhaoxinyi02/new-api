@@ -41,7 +41,12 @@ export function ReceiptPaymentCard(props: { order: TopupRecord }) {
   const { t } = useTranslation()
 
   return (
-    <TitledCard title={t('Payment information')} disableHoverEffect>
+    <TitledCard
+      title={t('Payment information')}
+      disableHoverEffect
+      className='h-full'
+      contentClassName='flex-1'
+    >
       <Table>
         <TableHeader>
           <TableRow>

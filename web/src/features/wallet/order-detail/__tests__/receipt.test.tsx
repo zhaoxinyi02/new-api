@@ -270,12 +270,13 @@ it('prints the stored breakdown and the selling entity of a discounted plan orde
   ).toBeGreaterThanOrEqual(2)
   expect(screen.queryByText('湖北省澜算科技有限责任公司')).toBeNull()
 
-  // The trading platform the order settled through is printed next to the
-  // selling entity, on the receipt and in the stamped bill.
-  expect(screen.getByText('交易平台')).toBeVisible()
-  expect(
-    screen.getAllByText('佛山市中宏维纳服务有限公司').length
-  ).toBeGreaterThanOrEqual(2)
+  // The receipt prints the service entity once, under its own label: the
+  // trading platform is the page brand, so the receipt no longer repeats it.
+  expect(screen.getAllByText('服务主体名称')).toHaveLength(1)
+  expect(screen.queryByText('Seller 账号')).toBeNull()
+  expect(screen.queryByText('交易平台')).toBeNull()
+  // The stamped bill keeps its own 交易平台 row.
+  expect(screen.getByText('交易平台：')).toBeVisible()
 })
 
 it('flows receipt fields across columns instead of one stacked list', async () => {
@@ -362,6 +363,10 @@ it('fills the window instead of a centred column and pairs the cards', async () 
   expect(planRow).not.toBeNull()
   expect(planRow).toBe(infoCard?.parentElement?.parentElement)
   expect(planRow?.className).toContain('min-[1800px]:grid-cols-12')
+  // Both cards stretch to the tallest one, so the pair lines up edge to edge.
+  expect(planRow).not.toHaveClass('items-start')
+  expect(planCard).toHaveClass('h-full')
+  expect(infoCard).toHaveClass('h-full')
 })
 
 it('shows the not-found state when the order cannot be loaded', async () => {

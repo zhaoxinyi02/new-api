@@ -33,8 +33,8 @@ import {
   formatQuota,
   quotaUnitsToEditableAmount,
 } from '@/lib/format'
+import { formatDate } from '@/lib/time'
 
-import { formatTimestamp } from '../../lib/billing'
 import { ReceiptFieldGrid, type ReceiptField } from './receipt-info-card'
 
 /** Models shown before the card offers to expand the rest of the list. */
@@ -85,7 +85,8 @@ export function ReceiptPlanCard(props: {
     })
     fields.push({
       label: t('Validity Period'),
-      value: `${formatTimestamp(subscription.start_time)} ~ ${formatTimestamp(subscription.end_time)}`,
+      // A plan is sold by the day, so the period is quoted as dates only.
+      value: `${formatDate(subscription.start_time)} ~ ${formatDate(subscription.end_time)}`,
       wide: true,
     })
   } else {

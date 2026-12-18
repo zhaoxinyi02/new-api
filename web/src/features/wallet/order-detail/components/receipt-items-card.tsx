@@ -38,8 +38,9 @@ import {
   formatLocalCurrencyAmount,
 } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
+import { formatDate } from '@/lib/time'
 
-import { formatTimestamp, getStatusConfig } from '../../lib/billing'
+import { getStatusConfig } from '../../lib/billing'
 import type { OrderInvoice, TopupRecord } from '../../types'
 
 /**
@@ -69,7 +70,7 @@ export function ReceiptItemsCard(props: {
   const duration = props.plan ? formatDuration(props.plan, t) : '-'
   const servicePeriod =
     props.subscription && props.subscription.start_time > 0
-      ? `${formatTimestamp(props.subscription.start_time)} ~ ${formatTimestamp(props.subscription.end_time)}`
+      ? `${formatDate(props.subscription.start_time)} ~ ${formatDate(props.subscription.end_time)}`
       : '-'
   const instanceId = props.subscription ? `#${props.subscription.id}` : '-'
 

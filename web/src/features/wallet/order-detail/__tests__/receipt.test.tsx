@@ -235,7 +235,15 @@ it('renders a plan purchase instead of a wallet credit', async () => {
   expect(screen.getByText('套餐额度:')).toBeVisible()
   expect(screen.getByText('已用额度')).toBeVisible()
   expect(screen.getByText('生效')).toBeVisible()
-  expect(screen.getAllByText(/~ \d{4}-\d{2}-\d{2}/).length).toBeGreaterThan(0)
+  const periods = screen.getAllByText(/~ \d{4}-\d{2}-\d{2}/)
+  expect(periods.length).toBeGreaterThan(0)
+  // A validity period is quoted by day: the receipt, the line item row and the
+  // printed documents all stop at the date.
+  for (const period of periods) {
+    expect(period.textContent).toMatch(
+      /^\d{4}-\d{2}-\d{2} ~ \d{4}-\d{2}-\d{2}$/
+    )
+  }
 
   // The paid amount is unchanged, while the credited wallet balance is gone.
   expect(screen.getAllByText(/[$¥]\s?1,?000(\.\d+)?/).length).toBeGreaterThan(0)

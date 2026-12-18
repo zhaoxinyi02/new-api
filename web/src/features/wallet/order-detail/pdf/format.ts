@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { formatTimestampToDate } from '@/lib/format'
+import { formatDate } from '@/lib/time'
 
 /**
  * Format a unix-seconds timestamp for the printed PDF documents. Returns an
@@ -27,4 +28,16 @@ export function formatDateTime(timestamp: number): string {
     return ''
   }
   return formatTimestampToDate(timestamp)
+}
+
+/**
+ * Format a unix-seconds timestamp as a plain date. A plan's service period is
+ * quoted by the day, so printing the hour and second it was bought at only adds
+ * noise to the contract.
+ */
+export function formatDateOnly(timestamp: number): string {
+  if (!timestamp || timestamp <= 0) {
+    return ''
+  }
+  return formatDate(timestamp)
 }

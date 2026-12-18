@@ -30,7 +30,7 @@ import { getPaymentMethodName, getStatusConfig } from '../../lib/billing'
 import type { TopupOrderDetail } from '../../types'
 import financeSealUrl from '../assets/finance-seal.png'
 import { deriveAccountCode } from './account-code'
-import { formatDateTime } from './format'
+import { formatDateTime, formatDateOnly } from './format'
 
 // The bill is rendered off-screen and rasterized into the downloadable PDF, so
 // it uses fixed pixel layout with inline styles: A4 landscape at 96 DPI is
@@ -172,8 +172,8 @@ export const BillDocument = forwardRef<
     : `${t('Credits added')} ${credited}`
   const servicePeriod =
     subscription && subscription.start_time > 0
-      ? `${formatDateTime(subscription.start_time)} ~ ${formatDateTime(subscription.end_time)}`
-      : `${formatDateTime(order.create_time)} 起按套餐规则生效`
+      ? `${formatDateOnly(subscription.start_time)} ~ ${formatDateOnly(subscription.end_time)}`
+      : `${formatDateOnly(order.create_time)} 起按套餐规则生效`
 
   return (
     <div ref={ref} style={styles.page}>

@@ -27,7 +27,7 @@ import { deriveAccountCode } from './account-code'
 
 import type { TopupOrderDetail } from '../../types'
 import companySealUrl from '../assets/company-seal.png'
-import { formatDateTime } from './format'
+import { formatDateTime, formatDateOnly } from './format'
 
 // The agreement is rendered off-screen and rasterized into the downloadable
 // PDF, so it uses fixed pixel layout with inline styles instead of the
@@ -120,8 +120,8 @@ export const AgreementDocument = forwardRef<HTMLDivElement, { detail: TopupOrder
       : `${t('Credits added')} ${formatCurrencyFromUSD(order.amount, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })}`
     const servicePeriod =
       subscription && subscription.start_time > 0
-        ? `${formatDateTime(subscription.start_time)} ~ ${formatDateTime(subscription.end_time)}`
-        : `${formatDateTime(order.create_time)} 起按套餐规则生效`
+        ? `${formatDateOnly(subscription.start_time)} ~ ${formatDateOnly(subscription.end_time)}`
+        : `${formatDateOnly(order.create_time)} 起按套餐规则生效`
 
     return (
       <div ref={ref} style={styles.page}>

@@ -361,7 +361,7 @@ it('fills the window instead of a centred column and pairs the cards', async () 
   const planRow = planCard?.parentElement?.parentElement
   expect(planRow).not.toBeNull()
   expect(planRow).toBe(infoCard?.parentElement?.parentElement)
-  expect(planRow?.className).toContain('xl:grid-cols-12')
+  expect(planRow?.className).toContain('min-[1800px]:grid-cols-12')
 })
 
 it('shows the not-found state when the order cannot be loaded', async () => {

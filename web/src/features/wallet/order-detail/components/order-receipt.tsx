@@ -100,12 +100,14 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
         invoice={props.detail.invoice}
       />
 
-      {/* Two cards per row on a wide window: the whole receipt stays on one
-          screen instead of needing a scroll per section. */}
+      {/* Two cards per row once the window is wide enough to hold both
+          comfortably: the whole receipt then stays on one screen instead of
+          needing a scroll per section. Narrower windows keep the single column
+          the way the receipt has always stacked. */}
       <div className='flex flex-col gap-4 xl:gap-5'>
-        <div className='grid grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5'>
+        <div className='grid grid-cols-1 items-start gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
           {props.detail.plan && (
-            <div className='min-w-0 xl:col-span-7'>
+            <div className='min-w-0 min-[1800px]:col-span-7'>
               <ReceiptPlanCard
                 plan={props.detail.plan}
                 subscription={props.detail.subscription}
@@ -116,8 +118,8 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
           <div
             className={
               props.detail.plan
-                ? 'min-w-0 xl:col-span-5'
-                : 'min-w-0 xl:col-span-12'
+                ? 'min-w-0 min-[1800px]:col-span-5'
+                : 'min-w-0 min-[1800px]:col-span-12'
             }
           >
             <ReceiptInfoCard
@@ -127,8 +129,8 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
           </div>
         </div>
 
-        <div className='grid grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5'>
-          <div className='min-w-0 xl:col-span-7'>
+        <div className='grid grid-cols-1 items-start gap-4 min-[1800px]:grid-cols-12 min-[1800px]:gap-5'>
+          <div className='min-w-0 min-[1800px]:col-span-7'>
             <ReceiptItemsCard
               order={order}
               plan={props.detail.plan}
@@ -136,7 +138,7 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
               invoice={props.detail.invoice}
             />
           </div>
-          <div className='min-w-0 xl:col-span-5'>
+          <div className='min-w-0 min-[1800px]:col-span-5'>
             <ReceiptPaymentCard order={order} />
           </div>
         </div>

@@ -339,6 +339,31 @@ it('states the points a plan grants and the models those points can call', async
   ).toBeVisible()
 })
 
+it('fills the window instead of a centred column and pairs the cards', async () => {
+  mockApi(async () => ({
+    data: { success: true, data: discountedPlanPurchaseDetail },
+  }))
+
+  renderPage()
+
+  // The receipt is read across the page: no max-width column centres it.
+  const main = await screen.findByRole('main')
+  expect(main.className).not.toMatch(/\bmax-w-/)
+  expect(main.className).not.toMatch(/\bmx-auto\b/)
+  const bannerRow = screen.getByRole('banner').firstElementChild
+  expect(bannerRow?.className).not.toMatch(/\bmax-w-/)
+
+  // The plan block and the basic information share one card row, so a wide
+  // window reads them side by side rather than stacking every section.
+  expect(await screen.findByText('套餐信息')).toBeVisible()
+  const planCard = screen.getByText('套餐信息').closest('[data-slot="card"]')
+  const infoCard = screen.getByText('基本信息').closest('[data-slot="card"]')
+  const planRow = planCard?.parentElement?.parentElement
+  expect(planRow).not.toBeNull()
+  expect(planRow).toBe(infoCard?.parentElement?.parentElement)
+  expect(planRow?.className).toContain('xl:grid-cols-12')
+})
+
 it('shows the not-found state when the order cannot be loaded', async () => {
   mockApi(async () => {
     throw new Error('Request failed with status code 404')

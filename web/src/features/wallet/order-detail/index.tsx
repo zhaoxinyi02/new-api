@@ -66,7 +66,7 @@ export function WalletOrderDetail(props: { tradeNo: string }) {
   return (
     <div className='bg-muted/30 flex min-h-svh flex-col'>
       <header className='bg-background border-b'>
-        <div className='mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6'>
+        <div className='flex w-full flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8'>
           <img
             src={zhLogo}
             alt=''
@@ -84,7 +84,9 @@ export function WalletOrderDetail(props: { tradeNo: string }) {
           </div>
         </div>
       </header>
-      <main className='mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6'>
+      {/* The receipt spans the window: a billing page is read left to right,
+          so the cards fill the viewport instead of a centred column. */}
+      <main className='flex w-full flex-1 flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6 lg:px-8'>
         {body}
       </main>
     </div>

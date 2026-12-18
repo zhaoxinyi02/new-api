@@ -100,23 +100,47 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
         invoice={props.detail.invoice}
       />
 
-      {props.detail.plan && (
-        <ReceiptPlanCard
-          plan={props.detail.plan}
-          subscription={props.detail.subscription}
-          models={modelsQuery.data}
-        />
-      )}
+      {/* Two cards per row on a wide window: the whole receipt stays on one
+          screen instead of needing a scroll per section. */}
+      <div className='flex flex-col gap-4 xl:gap-5'>
+        <div className='grid grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5'>
+          {props.detail.plan && (
+            <div className='min-w-0 xl:col-span-7'>
+              <ReceiptPlanCard
+                plan={props.detail.plan}
+                subscription={props.detail.subscription}
+                models={modelsQuery.data}
+              />
+            </div>
+          )}
+          <div
+            className={
+              props.detail.plan
+                ? 'min-w-0 xl:col-span-5'
+                : 'min-w-0 xl:col-span-12'
+            }
+          >
+            <ReceiptInfoCard
+              title={t('Basic information')}
+              fields={orderFields}
+            />
+          </div>
+        </div>
 
-      <ReceiptInfoCard title={t('Basic information')} fields={orderFields} />
-      <ReceiptPaymentCard order={order} />
-
-      <ReceiptItemsCard
-        order={order}
-        plan={props.detail.plan}
-        subscription={props.detail.subscription}
-        invoice={props.detail.invoice}
-      />
+        <div className='grid grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5'>
+          <div className='min-w-0 xl:col-span-7'>
+            <ReceiptItemsCard
+              order={order}
+              plan={props.detail.plan}
+              subscription={props.detail.subscription}
+              invoice={props.detail.invoice}
+            />
+          </div>
+          <div className='min-w-0 xl:col-span-5'>
+            <ReceiptPaymentCard order={order} />
+          </div>
+        </div>
+      </div>
     </>
   )
 }

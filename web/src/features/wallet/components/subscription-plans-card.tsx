@@ -21,11 +21,13 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Dialog } from '@/components/dialog'
 import {
   StatusBadge,
   dotColorMap,
   textColorMap,
 } from '@/components/status-badge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -39,6 +41,7 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TitledCard } from '@/components/ui/titled-card'
 import {
   Tooltip,
@@ -60,6 +63,7 @@ import type {
   PlanRecord,
   UserSubscriptionRecord,
 } from '@/features/subscriptions/types'
+import { getUserModels } from '@/lib/api'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -68,6 +72,9 @@ import { cn } from '@/lib/utils'
 
 import { getEpayMethods, getOfflinePayMethods } from '../lib'
 import type { TopupInfo } from '../types'
+
+/** Model chips a plan card previews before the rest move into a dialog. */
+const MODEL_PREVIEW_COUNT = 4
 
 interface SubscriptionPlansCardProps {
   topupInfo: TopupInfo | null
@@ -114,6 +121,9 @@ export function SubscriptionPlansCard({
 
   const [purchaseOpen, setPurchaseOpen] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<PlanRecord | null>(null)
+  const [models, setModels] = useState<string[]>([])
+  const [modelsPlan, setModelsPlan] = useState<PlanRecord | null>(null)
+  const [activeCategory, setActiveCategory] = useState('')
 
   const enableStripe = !!topupInfo?.enable_stripe_topup
   const enableCreem = !!topupInfo?.enable_creem_topup
@@ -155,14 +165,27 @@ export function SubscriptionPlansCard({
     }
   }, [])
 
+  // Every plan in this catalogue grants the same model access, which the
+  // server resolves from the buyer's group, so the list is fetched once and
+  // shown on each plan card as "what these points can call".
+  const fetchModels = useCallback(async () => {
+    try {
+      const res = await getUserModels()
+      setModels(Array.isArray(res.data) ? res.data : [])
+    } catch (error) {
+      handleServerError(error)
+      setModels([])
+    }
+  }, [])
+
   useEffect(() => {
     const init = async () => {
       setLoading(true)
-      await Promise.all([fetchPlans(), fetchSelfSubscription()])
+      await Promise.all([fetchPlans(), fetchSelfSubscription(), fetchModels()])
       setLoading(false)
     }
     init()
-  }, [fetchPlans, fetchSelfSubscription])
+  }, [fetchPlans, fetchSelfSubscription, fetchModels])
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -220,8 +243,12 @@ export function SubscriptionPlansCard({
   }, [plans])
 
   // Plans are served in a single ordered list; the category splits it into the
-  // sections the page renders.
+  // tabs the page renders, and the server order fixes both the tab order and
+  // the default tab.
   const planSections = useMemo(() => groupPlansByCategory(plans), [plans])
+  const activeSection =
+    planSections.find((section) => section.category === activeCategory) ??
+    planSections[0]
 
   const getRemainingDays = (sub: UserSubscriptionRecord) => {
     const endTime = sub?.subscription?.end_time || 0
@@ -292,15 +319,6 @@ export function SubscriptionPlansCard({
                   <span className='text-muted-foreground'>
                     {t('No Active')}
                   </span>
-                )}
-                {allSubscriptions.length > activeSubscriptions.length && (
-                  <>
-                    <span className='text-muted-foreground/30'>·</span>
-                    <span className='text-muted-foreground'>
-                      {allSubscriptions.length - activeSubscriptions.length}{' '}
-                      {t('expired')}
-                    </span>
-                  </>
                 )}
               </span>
             </div>
@@ -395,11 +413,11 @@ export function SubscriptionPlansCard({
             </p>
           )}
 
-          {hasAny && (
+          {hasActive && (
             <>
               <Separator className='my-3' />
               <div className='max-h-64 space-y-3 overflow-y-auto pr-1'>
-                {allSubscriptions.map((sub) => {
+                {activeSubscriptions.map((sub) => {
                   const subscription = sub.subscription
                   const totalAmount = Number(subscription?.amount_total || 0)
                   const usedAmount = Number(subscription?.amount_used || 0)
@@ -409,43 +427,7 @@ export function SubscriptionPlansCard({
                     planTitleMap.get(subscription?.plan_id) || ''
                   const remainDays = getRemainingDays(sub)
                   const usagePercent = getUsagePercent(sub)
-                  const now = Date.now() / 1000
-                  const isExpired = (subscription?.end_time || 0) < now
-                  const isCancelled = subscription?.status === 'cancelled'
-                  const isActive =
-                    subscription?.status === 'active' && !isExpired
                   const nextResetTime = subscription?.next_reset_time ?? 0
-                  let statusBadge = (
-                    <StatusBadge
-                      label={t('Expired')}
-                      variant='neutral'
-                      copyable={false}
-                    />
-                  )
-                  if (isActive) {
-                    statusBadge = (
-                      <StatusBadge
-                        label={t('Active')}
-                        variant='success'
-                        copyable={false}
-                      />
-                    )
-                  } else if (isCancelled) {
-                    statusBadge = (
-                      <StatusBadge
-                        label={t('Cancelled')}
-                        variant='neutral'
-                        copyable={false}
-                      />
-                    )
-                  }
-
-                  let endTimeLabel = t('Expired at')
-                  if (isActive) {
-                    endTimeLabel = t('Until')
-                  } else if (isCancelled) {
-                    endTimeLabel = t('Cancelled at')
-                  }
 
                   return (
                     <div
@@ -459,23 +441,25 @@ export function SubscriptionPlansCard({
                               ? `${planTitle} · ${t('Subscription')} #${subscription?.id}`
                               : `${t('Subscription')} #${subscription?.id}`}
                           </span>
-                          {statusBadge}
+                          <StatusBadge
+                            label={t('Active')}
+                            variant='success'
+                            copyable={false}
+                          />
                         </div>
-                        {isActive && (
-                          <span className='text-muted-foreground'>
-                            {t('{{count}} days remaining', {
-                              count: remainDays,
-                            })}
-                          </span>
-                        )}
+                        <span className='text-muted-foreground'>
+                          {t('{{count}} days remaining', {
+                            count: remainDays,
+                          })}
+                        </span>
                       </div>
                       <div className='text-muted-foreground mt-1.5'>
-                        {endTimeLabel}{' '}
+                        {t('Until')}{' '}
                         {new Date(
                           (subscription?.end_time || 0) * 1000
                         ).toLocaleString()}
                       </div>
-                      {isActive && nextResetTime > 0 && (
+                      {nextResetTime > 0 && (
                         <div className='text-muted-foreground mt-1'>
                           {t('Next reset')}:{' '}
                           {new Date(nextResetTime * 1000).toLocaleString()}
@@ -506,7 +490,7 @@ export function SubscriptionPlansCard({
                           </span>
                         )}
                       </div>
-                      {totalAmount > 0 && isActive && (
+                      {totalAmount > 0 && (
                         <Progress value={usagePercent} className='mt-2 h-1.5' />
                       )}
                     </div>
@@ -516,138 +500,188 @@ export function SubscriptionPlansCard({
             </>
           )}
 
-          {!hasAny && (
+          {!hasActive && (
             <p className='text-muted-foreground mt-2 text-xs'>
               {t('Subscribe to a plan for model access')}
             </p>
           )}
         </div>
 
-        {/* Available plans grid, split into one section per category */}
-        {plans.length > 0 ? (
-          <div className='flex flex-col gap-4'>
-            {planSections.map((section) => (
-              <section
-                key={section.category || '__ungrouped__'}
-                className='flex flex-col gap-2'
+        {/* Available plans, one tab per category so the two catalogue tiers
+            are read side by side instead of stacked down the page. */}
+        {plans.length > 0 && activeSection ? (
+          <div className='flex flex-col gap-3'>
+            {planSections.length > 1 && (
+              <Tabs
+                value={activeSection.category}
+                onValueChange={(value) =>
+                  setActiveCategory(typeof value === 'string' ? value : '')
+                }
               >
-                {section.category ? (
-                  <h3 className='text-sm font-semibold'>{section.category}</h3>
-                ) : null}
-                <div className='grid grid-cols-1 gap-3 2xl:grid-cols-2 2xl:gap-4'>
-                  {section.plans.map((p, localIndex) => {
-                    const index = section.startIndex + localIndex
-                    const plan = p?.plan
-                    if (!plan) return null
-                    const totalAmount = Number(plan.total_amount || 0)
-                    const price = formatLocalCurrencyAmount(
-                      Number(plan.price_amount || 0)
-                    )
-                    const isPopular = index === 0 && plans.length > 1
-                    const limit = Number(plan.max_purchase_per_user || 0)
-                    const count = planPurchaseCountMap.get(plan.id) || 0
-                    const reached = limit > 0 && count >= limit
+                <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
+                  {planSections.map((section) => (
+                    <TabsTrigger
+                      key={section.category || '__ungrouped__'}
+                      value={section.category}
+                    >
+                      {section.category || t('Subscription Plans')}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            )}
+            <div className='grid grid-cols-1 gap-3 2xl:grid-cols-2 2xl:gap-4'>
+              {activeSection.plans.map((p, localIndex) => {
+                const index = activeSection.startIndex + localIndex
+                const plan = p?.plan
+                if (!plan) return null
+                const totalAmount = Number(plan.total_amount || 0)
+                const price = formatLocalCurrencyAmount(
+                  Number(plan.price_amount || 0)
+                )
+                const isPopular = index === 0 && plans.length > 1
+                const limit = Number(plan.max_purchase_per_user || 0)
+                const count = planPurchaseCountMap.get(plan.id) || 0
+                const reached = limit > 0 && count >= limit
 
-                    const benefits = [
-                      `${t('Validity Period')}: ${formatDuration(plan, t)}`,
-                      formatResetPeriod(plan, t) !== t('No Reset')
-                        ? `${t('Quota Reset')}: ${formatResetPeriod(plan, t)}`
-                        : null,
-                      totalAmount > 0
-                        ? `${t('Total Quota')}: ${formatQuota(totalAmount)}`
-                        : `${t('Total Quota')}: ${t('Unlimited')}`,
-                      limit > 0 ? `${t('Purchase Limit')}: ${limit}` : null,
-                      plan.upgrade_group
-                        ? `${t('Upgrade Group')}: ${plan.upgrade_group}`
-                        : null,
-                    ].filter(Boolean) as string[]
+                const benefits = [
+                  `${t('Validity Period')}: ${formatDuration(plan, t)}`,
+                  formatResetPeriod(plan, t) !== t('No Reset')
+                    ? `${t('Quota Reset')}: ${formatResetPeriod(plan, t)}`
+                    : null,
+                  totalAmount > 0
+                    ? `${t('Total Quota')}: ${formatQuota(totalAmount)}`
+                    : `${t('Total Quota')}: ${t('Unlimited')}`,
+                  limit > 0 ? `${t('Purchase Limit')}: ${limit}` : null,
+                  plan.upgrade_group
+                    ? `${t('Upgrade Group')}: ${plan.upgrade_group}`
+                    : null,
+                ].filter(Boolean) as string[]
 
-                    return (
-                      <Card
-                        key={plan.id}
-                        data-card-hover='false'
-                        className={cn(
-                          isPopular && 'border-primary/70 shadow-sm'
+                return (
+                  <Card
+                    key={plan.id}
+                    data-card-hover='false'
+                    className={cn(isPopular && 'border-primary/70 shadow-sm')}
+                  >
+                    <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
+                      <div className='mb-2 flex items-start justify-between gap-3'>
+                        <div className='min-w-0'>
+                          <h4 className='truncate font-semibold'>
+                            {plan.title || t('Subscription Plans')}
+                          </h4>
+                          {plan.subtitle && (
+                            <p className='text-muted-foreground truncate text-xs'>
+                              {plan.subtitle}
+                            </p>
+                          )}
+                        </div>
+                        {isPopular && (
+                          <StatusBadge
+                            variant='info'
+                            copyable={false}
+                            className='shrink-0'
+                          >
+                            <Sparkles className='h-3 w-3' />
+                            {t('Recommended')}
+                          </StatusBadge>
                         )}
-                      >
-                        <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
-                          <div className='mb-2 flex items-start justify-between gap-3'>
-                            <div className='min-w-0'>
-                              <h4 className='truncate font-semibold'>
-                                {plan.title || t('Subscription Plans')}
-                              </h4>
-                              {plan.subtitle && (
-                                <p className='text-muted-foreground truncate text-xs'>
-                                  {plan.subtitle}
-                                </p>
-                              )}
-                            </div>
-                            {isPopular && (
-                              <StatusBadge
-                                variant='info'
-                                copyable={false}
-                                className='shrink-0'
-                              >
-                                <Sparkles className='h-3 w-3' />
-                                {t('Recommended')}
-                              </StatusBadge>
-                            )}
+                      </div>
+
+                      <div className='py-2'>
+                        <span className='text-primary text-2xl font-bold'>
+                          {price}
+                        </span>
+                      </div>
+
+                      <div className='flex-1 space-y-1.5 pb-3'>
+                        {benefits.map((label) => (
+                          <div
+                            key={label}
+                            className='text-muted-foreground flex items-center gap-2 text-xs'
+                          >
+                            <Check className='text-primary h-3 w-3 shrink-0' />
+                            <span>{label}</span>
                           </div>
+                        ))}
+                      </div>
 
-                          <div className='py-2'>
-                            <span className='text-primary text-2xl font-bold'>
-                              {price}
-                            </span>
-                          </div>
-
-                          <div className='flex-1 space-y-1.5 pb-3'>
-                            {benefits.map((label) => (
-                              <div
-                                key={label}
-                                className='text-muted-foreground flex items-center gap-2 text-xs'
-                              >
-                                <Check className='text-primary h-3 w-3 shrink-0' />
-                                <span>{label}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <Separator className='mb-3' />
-
-                          {reached ? (
-                            <Tooltip>
-                              <TooltipTrigger render={<div />}>
-                                <Button
-                                  variant='outline'
-                                  className='w-full'
-                                  disabled
+                      {/* What the plan's quota can actually call. */}
+                      <div className='bg-muted/40 mb-3 flex min-w-0 flex-col gap-1.5 rounded-md border p-2.5'>
+                        <div className='flex flex-wrap items-center justify-between gap-2'>
+                          <span className='text-muted-foreground text-xs font-medium'>
+                            {t('Available models')}
+                            {models.length > 0 ? ` · ${models.length}` : ''}
+                          </span>
+                          {models.length > MODEL_PREVIEW_COUNT && (
+                            <Button
+                              type='button'
+                              variant='link'
+                              size='sm'
+                              className='h-auto p-0 text-xs'
+                              onClick={() => setModelsPlan(p)}
+                            >
+                              {t('Show all {{count}} models', {
+                                count: models.length,
+                              })}
+                            </Button>
+                          )}
+                        </div>
+                        {models.length > 0 ? (
+                          <div className='flex flex-wrap gap-1'>
+                            {models
+                              .slice(0, MODEL_PREVIEW_COUNT)
+                              .map((model) => (
+                                <Badge
+                                  key={model}
+                                  variant='secondary'
+                                  className='font-mono text-[11px]'
                                 >
-                                  {t('Limit Reached')}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {t('Purchase limit reached')} ({count}/{limit})
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
+                                  {model}
+                                </Badge>
+                              ))}
+                          </div>
+                        ) : (
+                          <span className='text-muted-foreground text-xs'>
+                            {t('No models available')}
+                          </span>
+                        )}
+                      </div>
+
+                      <Separator className='mb-3' />
+
+                      {reached ? (
+                        <Tooltip>
+                          <TooltipTrigger render={<div />}>
                             <Button
                               variant='outline'
                               className='w-full'
-                              onClick={() => {
-                                setSelectedPlan(p)
-                                setPurchaseOpen(true)
-                              }}
+                              disabled
                             >
-                              {t('Subscribe Now')}
+                              {t('Limit Reached')}
                             </Button>
-                          )}
-                        </CardContent>
-                      </Card>
-                    )
-                  })}
-                </div>
-              </section>
-            ))}
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {t('Purchase limit reached')} ({count}/{limit})
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Button
+                          variant='outline'
+                          className='w-full'
+                          onClick={() => {
+                            setSelectedPlan(p)
+                            setPurchaseOpen(true)
+                          }}
+                        >
+                          {t('Subscribe Now')}
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
           </div>
         ) : (
           <p className='text-muted-foreground py-4 text-center text-sm'>
@@ -655,6 +689,28 @@ export function SubscriptionPlansCard({
           </p>
         )}
       </TitledCard>
+
+      {/* The full catalogue behind a plan card's preview. */}
+      <Dialog
+        open={modelsPlan !== null}
+        onOpenChange={(open) => {
+          if (!open) setModelsPlan(null)
+        }}
+        title={`${t('Available models')} · ${modelsPlan?.plan?.title ?? ''}`}
+        contentHeight='60vh'
+      >
+        <div className='flex flex-wrap gap-1.5'>
+          {models.map((model) => (
+            <Badge
+              key={model}
+              variant='secondary'
+              className='font-mono text-xs'
+            >
+              {model}
+            </Badge>
+          ))}
+        </div>
+      </Dialog>
 
       <SubscriptionPurchaseDialog
         open={purchaseOpen}

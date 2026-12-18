@@ -29,45 +29,49 @@ import {
 } from '@/components/ui/table'
 import { TitledCard } from '@/components/ui/titled-card'
 import { formatDuration } from '@/features/subscriptions/lib'
-import type { SubscriptionPlan } from '@/features/subscriptions/types'
+import type {
+  SubscriptionPlan,
+  UserSubscription,
+} from '@/features/subscriptions/types'
 import {
   formatCurrencyFromUSD,
   formatLocalCurrencyAmount,
 } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 
-import { getStatusConfig } from '../../lib/billing'
+import { formatTimestamp, getStatusConfig } from '../../lib/billing'
 import type { OrderInvoice, TopupRecord } from '../../types'
 
+/**
+ * Line item table of the receipt: what was bought, for how long, when it runs
+ * and how much was paid for it. Amounts are resolved from the stored breakdown
+ * so the row adds up for historical orders as well.
+ */
 export function ReceiptItemsCard(props: {
   order: TopupRecord
   plan?: SubscriptionPlan | null
+  subscription?: UserSubscription | null
   invoice?: OrderInvoice | null
 }) {
   const { t } = useTranslation()
   const statusConfig = getStatusConfig(props.order.status)
-  const money = formatLocalCurrencyAmount(props.order.money)
-  const noDeduction = `-${formatLocalCurrencyAmount(0)}`
   const credited = formatCurrencyFromUSD(props.order.amount, {
     digitsLarge: 2,
     digitsSmall: 2,
     abbreviate: false,
   })
   const product = props.plan ? props.plan.title : t('Wallet top-up')
+  const grantQuota =
+    props.subscription?.amount_total ?? props.plan?.total_amount ?? 0
   const configuration = props.plan
-    ? `${t('Plan purchase')} · ${formatQuota(props.plan.total_amount)} / ${formatDuration(props.plan, t)}`
+    ? `${t('Plan purchase')} · ${t('Points included')} ${formatQuota(grantQuota)}`
     : `${t('Credits added')} ${credited}`
-  // The line item repeats the stored breakdown, so the row adds up to the
-  // amount paid instead of printing the paid amount as the list price.
-  const original = formatLocalCurrencyAmount(
-    props.invoice?.original_money || props.order.money
-  )
-  const deduction = (amount: number) =>
-    amount > 0 ? `-${formatLocalCurrencyAmount(amount)}` : noDeduction
-  const points = t('{{amount}} ({{points}} points)', {
-    amount: deduction(props.invoice?.points_amount ?? 0),
-    points: props.invoice?.points_used ?? 0,
-  })
+  const duration = props.plan ? formatDuration(props.plan, t) : '-'
+  const servicePeriod =
+    props.subscription && props.subscription.start_time > 0
+      ? `${formatTimestamp(props.subscription.start_time)} ~ ${formatTimestamp(props.subscription.end_time)}`
+      : '-'
+  const instanceId = props.subscription ? `#${props.subscription.id}` : '-'
 
   return (
     <TitledCard title={t('Order items')} disableHoverEffect>
@@ -77,16 +81,11 @@ export function ReceiptItemsCard(props: {
             <TableHead>{t('Product')}</TableHead>
             <TableHead>{t('Configuration')}</TableHead>
             <TableHead>{t('Payment Method')}</TableHead>
+            <TableHead>{t('Purchase duration')}</TableHead>
+            <TableHead>{t('Validity Period')}</TableHead>
+            <TableHead>{t('Instance ID')}</TableHead>
             <TableHead className='text-right'>{t('Quantity')}</TableHead>
             <TableHead>{t('Status')}</TableHead>
-            <TableHead className='text-right'>{t('Original amount')}</TableHead>
-            <TableHead className='text-right'>{t('Discount amount')}</TableHead>
-            <TableHead className='text-right'>
-              {t('Voucher deduction')}
-            </TableHead>
-            <TableHead className='text-right'>
-              {t('Points deduction')}
-            </TableHead>
             <TableHead className='text-right'>{t('Amount paid')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -95,6 +94,9 @@ export function ReceiptItemsCard(props: {
             <TableCell>{product}</TableCell>
             <TableCell>{configuration}</TableCell>
             <TableCell>{t('Prepaid')}</TableCell>
+            <TableCell>{duration}</TableCell>
+            <TableCell>{servicePeriod}</TableCell>
+            <TableCell className='font-mono'>{instanceId}</TableCell>
             <TableCell className='text-right'>1</TableCell>
             <TableCell>
               <StatusBadge
@@ -104,15 +106,9 @@ export function ReceiptItemsCard(props: {
                 copyable={false}
               />
             </TableCell>
-            <TableCell className='text-right'>{original}</TableCell>
             <TableCell className='text-right'>
-              {deduction(props.invoice?.discount_amount ?? 0)}
+              {formatLocalCurrencyAmount(props.order.money)}
             </TableCell>
-            <TableCell className='text-right'>
-              {deduction(props.invoice?.voucher_amount ?? 0)}
-            </TableCell>
-            <TableCell className='text-right'>{points}</TableCell>
-            <TableCell className='text-right'>{money}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

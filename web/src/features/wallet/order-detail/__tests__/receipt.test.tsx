@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -112,11 +112,25 @@ beforeEach(async () => {
   })
 })
 
-/** Mock the `/api/status` payload and the order endpoint behind one axios spy. */
+/** The model catalogue returned for the buyer of a plan receipt. */
+const AVAILABLE_MODELS = [
+  'glm-5.3',
+  'kimi-k3',
+  'deepseek-v4-pro-ga',
+  ...Array.from({ length: 13 }, (_, index) => `model-${index + 1}`),
+]
+
+/**
+ * Mock the `/api/status` payload, the order endpoint, and the buyer's model
+ * catalogue behind one axios spy.
+ */
 function mockApi(orderResponse: () => Promise<{ data: unknown }>): void {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url.startsWith('/api/user/topup/')) {
       return (await orderResponse()) as never
+    }
+    if (url === '/api/user/models') {
+      return { data: { success: true, data: AVAILABLE_MODELS } } as never
     }
     return {
       data: { success: true, data: { system_name: '澜算中转站' } },
@@ -128,7 +142,7 @@ function renderPage() {
   const root = createRootRoute()
   const orderRoute = createRoute({
     getParentRoute: () => root,
-    path: '/wallet/order/$tradeNo',
+    path: '/order/$tradeNo',
     component: () => <WalletOrderDetail tradeNo={TRADE_NO} />,
   })
   const walletRoute = createRoute({
@@ -139,7 +153,7 @@ function renderPage() {
   const router = createRouter({
     routeTree: root.addChildren([orderRoute, walletRoute]),
     history: createMemoryHistory({
-      initialEntries: [`/wallet/order/${TRADE_NO}`],
+      initialEntries: [`/order/${TRADE_NO}`],
     }),
   })
   render(
@@ -216,9 +230,9 @@ it('renders a plan purchase instead of a wallet credit', async () => {
   // The plan block names the plan and its entitlement.
   expect(screen.getAllByText('标准包月套餐').length).toBeGreaterThan(0)
   expect(screen.getByText('¥1000 / 月，含 ¥1000 等值用量')).toBeVisible()
-  // The plan quota is the credited amount, shown on both the amount breakdown
-  // and the plan block.
-  expect(screen.getAllByText('套餐额度').length).toBeGreaterThan(0)
+  // The plan quota is the amount the order credits, printed beside the paid
+  // amount.
+  expect(screen.getByText('套餐额度:')).toBeVisible()
   expect(screen.getByText('已用额度')).toBeVisible()
   expect(screen.getByText('生效')).toBeVisible()
   expect(screen.getAllByText(/~ \d{4}-\d{2}-\d{2}/).length).toBeGreaterThan(0)
@@ -271,15 +285,58 @@ it('flows receipt fields across columns instead of one stacked list', async () =
 
   renderPage()
 
-  // A field keeps its label and value on one line inside a column cell…
+  // A field stacks its label over its value inside one column cell…
   const orderType = await screen.findByText('新购')
   const row = orderType.parentElement
-  expect(row).toHaveClass('flex')
-  expect(row).not.toHaveClass('justify-between')
-  // …and the fields sit in a multi-column grid instead of a vertical list.
+  expect(row).toHaveClass('flex', 'flex-col')
+  // …and four of those cells share a row instead of forming a vertical list.
   const grid = row?.parentElement
-  expect(grid).toHaveClass('grid', 'sm:grid-cols-2', 'lg:grid-cols-3')
+  expect(grid).toHaveClass('grid', 'lg:grid-cols-4')
   expect(grid).not.toHaveClass('divide-y')
+})
+
+it('names the trading platform as the page brand outside the console shell', async () => {
+  mockApi(async () => ({
+    data: { success: true, data: discountedPlanPurchaseDetail },
+  }))
+
+  renderPage()
+
+  const banner = await screen.findByRole('banner')
+  expect(
+    await within(banner).findAllByText('佛山市中宏维纳服务有限公司')
+  ).not.toHaveLength(0)
+  // The header carries the platform logo beside its name.
+  expect(banner.querySelector('img')?.getAttribute('src')).toContain('zh-logo')
+  expect(within(banner).getByRole('button', { name: /返回钱包/ })).toBeVisible()
+  // The receipt is its own page: no console navigation is rendered.
+  expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+it('states the points a plan grants and the models those points can call', async () => {
+  mockApi(async () => ({
+    data: { success: true, data: discountedPlanPurchaseDetail },
+  }))
+
+  renderPage()
+
+  // The granted points come from the subscription snapshot, not the price.
+  expect(await screen.findByText('包含点数')).toBeVisible()
+  expect(screen.getByText('1,000')).toBeVisible()
+  expect(screen.getByText('点数')).toBeVisible()
+  expect(
+    screen.getByText(/等值 [$¥]\s?1,000(\.\d+)? 模型调用额度/)
+  ).toBeVisible()
+  expect(screen.getByText('计费单位:')).toBeVisible()
+  expect(screen.getByText('500,000,000')).toBeVisible()
+
+  // The model catalogue is folded to the first twelve entries.
+  expect(await screen.findByText('可用模型 · 16')).toBeVisible()
+  expect(screen.getByText('glm-5.3')).toBeVisible()
+  expect(screen.queryByText('model-13')).toBeNull()
+  expect(
+    screen.getByRole('button', { name: '查看全部 16 个模型' })
+  ).toBeVisible()
 })
 
 it('shows the not-found state when the order cannot be loaded', async () => {

@@ -32,26 +32,34 @@ export interface ReceiptField {
 }
 
 /**
- * Titled group of receipt fields. Fields flow across a small grid instead of
- * stacking one per line, so a whole card reads left to right.
+ * Receipt fields laid out the way a billing console prints them: four label over
+ * value pairs per row, so the whole card reads left to right instead of one
+ * field per line.
  */
+export function ReceiptFieldGrid(props: { fields: ReceiptField[] }) {
+  return (
+    <div className='grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4'>
+      {props.fields.map((field) => (
+        <ReceiptRow
+          key={field.label}
+          label={field.label}
+          value={field.value}
+          mono={field.mono}
+          className={field.wide ? 'sm:col-span-2' : undefined}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** Titled group of receipt fields. */
 export function ReceiptInfoCard(props: {
   title: string
   fields: ReceiptField[]
 }) {
   return (
     <TitledCard title={props.title} disableHoverEffect>
-      <div className='grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3'>
-        {props.fields.map((field) => (
-          <ReceiptRow
-            key={field.label}
-            label={field.label}
-            value={field.value}
-            mono={field.mono}
-            className={field.wide ? 'sm:col-span-2' : undefined}
-          />
-        ))}
-      </div>
+      <ReceiptFieldGrid fields={props.fields} />
     </TitledCard>
   )
 }

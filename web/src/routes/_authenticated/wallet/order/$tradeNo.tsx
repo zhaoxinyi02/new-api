@@ -16,15 +16,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { WalletOrderDetail } from '@/features/wallet/order-detail'
-
+/**
+ * The order receipt moved to `/order/$tradeNo` so it renders on its own instead
+ * of inside the console shell. Links and screenshots taken before the move keep
+ * working through this redirect.
+ */
 export const Route = createFileRoute('/_authenticated/wallet/order/$tradeNo')({
-  component: RouteComponent,
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: '/order/$tradeNo',
+      params: { tradeNo: params.tradeNo },
+      replace: true,
+    })
+  },
 })
-
-function RouteComponent() {
-  const { tradeNo } = Route.useParams()
-  return <WalletOrderDetail tradeNo={tradeNo} />
-}

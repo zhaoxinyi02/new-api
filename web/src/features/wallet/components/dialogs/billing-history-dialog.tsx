@@ -343,8 +343,10 @@ export function BillingHistoryDialog({
                           aria-label={`${t('Details')} ${record.trade_no}`}
                           render={
                             <Link
-                              to='/wallet/order/$tradeNo'
+                              to='/order/$tradeNo'
                               params={{ tradeNo: record.trade_no }}
+                              target='_blank'
+                              rel='noopener noreferrer'
                             />
                           }
                         >

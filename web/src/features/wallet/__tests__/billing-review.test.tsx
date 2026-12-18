@@ -88,7 +88,7 @@ function renderDialog() {
   })
   const orderRoute = createRoute({
     getParentRoute: () => root,
-    path: '/wallet/order/$tradeNo',
+    path: '/order/$tradeNo',
     component: () => null,
   })
   const router = createRouter({
@@ -160,18 +160,18 @@ it('labels a QR order as scan-to-pay and shows its payment time', async () => {
   expect(screen.getAllByText('支付时间')).toHaveLength(1)
 })
 
-it('opens the standalone order detail page from the details button', async () => {
+it('opens the order receipt in its own tab from the details button', async () => {
   const user = userEvent.setup()
   const router = renderDialog()
   await screen.findByText('OFF-review-3')
 
   // The details control is a Button primitive rendered as a router Link, so it
-  // keeps the button role and exposes the order URL as its href.
+  // keeps the button role and exposes the receipt URL as its href.
   const details = screen.getByRole('button', { name: '详情 OFF-review-3' })
-  expect(details).toHaveAttribute('href', '/wallet/order/OFF-review-3')
+  expect(details).toHaveAttribute('href', '/order/OFF-review-3')
+  expect(details).toHaveAttribute('target', '_blank')
 
   await user.click(details)
-  await waitFor(() => {
-    expect(router.state.location.pathname).toBe('/wallet/order/OFF-review-3')
-  })
+  // The receipt opens in a new tab, so the console stays where it was.
+  expect(router.state.location.pathname).toBe('/wallet')
 })

@@ -16,28 +16,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { StatusBadge } from '@/components/status-badge'
-import { formatLocalCurrencyAmount } from '@/lib/currency'
+import { getUserModels } from '@/lib/api'
 
-import {
-  formatTimestamp,
-  getPaymentMethodName,
-  getStatusConfig,
-} from '../../lib/billing'
+import { formatTimestamp, getStatusConfig } from '../../lib/billing'
 import type { TopupOrderDetail } from '../../types'
 import { deriveAccountCode } from '../pdf/account-code'
 import { ReceiptAmountCard } from './receipt-amount-card'
 import { ReceiptInfoCard, type ReceiptField } from './receipt-info-card'
 import { ReceiptItemsCard } from './receipt-items-card'
+import { ReceiptPaymentCard } from './receipt-payment-card'
 import { ReceiptPlanCard } from './receipt-plan-card'
 
 /**
- * Full order receipt: order number and status, the amount breakdown, the order
- * and payment details, and the line item table. Every value comes from the
- * stored order, so the page can be screenshotted as payment proof.
+ * Full order receipt: order number and status, the amount breakdown, what the
+ * order bought, the order and payment details, and the line item table. Every
+ * value comes from the stored order, so the page can be screenshotted as
+ * payment proof.
  */
 export function OrderReceipt(props: { detail: TopupOrderDetail }) {
   const { t } = useTranslation()
@@ -49,6 +48,18 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
   const payer = props.detail.payer || `${t('Account code')}: ${accountCode}`
   const seller = props.detail.seller
   const platform = props.detail.platform
+
+  // Plan receipts name the models the granted points can call. The list is the
+  // buyer's current entitlement, so a plan purchase is only queried for it.
+  const modelsQuery = useQuery({
+    queryKey: ['order-receipt', 'available-models'],
+    queryFn: async () => {
+      const result = await getUserModels()
+      return Array.isArray(result.data) ? result.data : []
+    },
+    enabled: Boolean(props.detail.plan),
+    staleTime: 5 * 60 * 1000,
+  })
 
   const orderFields: ReceiptField[] = [
     { label: t('Order type'), value: t('New purchase') },
@@ -67,26 +78,12 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
     orderFields.push({ label: t('Trading platform'), value: platform })
   }
 
-  const paymentFields: ReceiptField[] = [
-    { label: t('Transaction ID'), value: order.trade_no, mono: true },
-    {
-      label: t('Payment channel'),
-      value: getPaymentMethodName(order.payment_method, t),
-    },
-    { label: t('Transaction type'), value: t('Consumption') },
-    { label: t('Payment fee'), value: formatLocalCurrencyAmount(order.money) },
-    { label: t('Paid at'), value: formatTimestamp(order.complete_time ?? 0) },
-  ]
-  if (order.note) {
-    paymentFields.push({ label: t('Payment note'), value: order.note })
-  }
-
   return (
     <>
       <div className='flex flex-wrap items-center gap-2'>
-        <span className='text-muted-foreground text-sm'>
-          {t('Order number')}
-        </span>
+        <h2 className='text-lg font-semibold tracking-tight'>
+          {t('Order details')}
+        </h2>
         <code className='font-mono text-sm font-medium'>{order.trade_no}</code>
         <CopyButton value={order.trade_no} />
         <StatusBadge
@@ -99,6 +96,7 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
       <ReceiptAmountCard
         order={order}
         plan={props.detail.plan}
+        subscription={props.detail.subscription}
         invoice={props.detail.invoice}
       />
 
@@ -106,18 +104,17 @@ export function OrderReceipt(props: { detail: TopupOrderDetail }) {
         <ReceiptPlanCard
           plan={props.detail.plan}
           subscription={props.detail.subscription}
+          models={modelsQuery.data}
         />
       )}
 
       <ReceiptInfoCard title={t('Basic information')} fields={orderFields} />
-      <ReceiptInfoCard
-        title={t('Payment information')}
-        fields={paymentFields}
-      />
+      <ReceiptPaymentCard order={order} />
 
       <ReceiptItemsCard
         order={order}
         plan={props.detail.plan}
+        subscription={props.detail.subscription}
         invoice={props.detail.invoice}
       />
     </>

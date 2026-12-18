@@ -50,7 +50,7 @@ function renderBillingHistory(instance: typeof i18n) {
   })
   const orderRoute = createRoute({
     getParentRoute: () => root,
-    path: '/wallet/order/$tradeNo',
+    path: '/order/$tradeNo',
     component: () => null,
   })
   const router = createRouter({

@@ -21,21 +21,32 @@ import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
-import { SectionPageLayout } from '@/components/layout'
 import { LoadingState } from '@/components/loading-state'
 import { Button } from '@/components/ui/button'
+import { useStatus } from '@/hooks/use-status'
 
 import { useOrderDetail } from '../hooks/use-order-detail'
+import zhLogo from './assets/zh-logo.png'
 import { OrderReceipt } from './components/order-receipt'
 import { OrderPdfButton } from './pdf/order-pdf-button'
 
 /**
  * Standalone order detail page. It replaces the old dialog so an order receipt
- * is a full page that can be linked to, refreshed, and screenshotted.
+ * is a full page that can be linked to, refreshed, screenshotted, and opened in
+ * its own tab from the wallet. The page carries its own header instead of the
+ * console shell: the brand on the left is the trading platform the order was
+ * settled through, so a customer opening the link sees who issued the order.
  */
 export function WalletOrderDetail(props: { tradeNo: string }) {
   const { t } = useTranslation()
+  const { status } = useStatus()
   const orderQuery = useOrderDetail(props.tradeNo)
+  const detail = orderQuery.data
+  const brand =
+    detail?.platform?.trim() ||
+    detail?.seller?.trim() ||
+    status?.system_name ||
+    t('Order details')
 
   let body = <LoadingState message={t('Loading...')} />
   if (orderQuery.isError) {
@@ -48,25 +59,34 @@ export function WalletOrderDetail(props: { tradeNo: string }) {
         onRetry={() => void orderQuery.refetch()}
       />
     )
-  } else if (orderQuery.data) {
-    body = <OrderReceipt detail={orderQuery.data} />
+  } else if (detail) {
+    body = <OrderReceipt detail={detail} />
   }
 
   return (
-    <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Order details')}</SectionPageLayout.Title>
-      <SectionPageLayout.Actions>
-        <Button variant='outline' size='sm' render={<Link to='/wallet' />}>
-          <ArrowLeft aria-hidden='true' />
-          {t('Back to wallet')}
-        </Button>
-        {orderQuery.data && <OrderPdfButton detail={orderQuery.data} />}
-      </SectionPageLayout.Actions>
-      <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-5'>
-          {body}
+    <div className='bg-muted/30 flex min-h-svh flex-col'>
+      <header className='bg-background border-b'>
+        <div className='mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6'>
+          <img
+            src={zhLogo}
+            alt=''
+            className='ring-border/60 size-9 shrink-0 rounded-lg bg-white object-contain ring-1'
+          />
+          <span className='min-w-0 flex-1 truncate text-sm font-semibold sm:text-base'>
+            {brand}
+          </span>
+          <div className='flex shrink-0 items-center gap-2'>
+            <Button variant='outline' size='sm' render={<Link to='/wallet' />}>
+              <ArrowLeft aria-hidden='true' />
+              {t('Back to wallet')}
+            </Button>
+            {detail && <OrderPdfButton detail={detail} />}
+          </div>
         </div>
-      </SectionPageLayout.Content>
-    </SectionPageLayout>
+      </header>
+      <main className='mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6'>
+        {body}
+      </main>
+    </div>
   )
 }

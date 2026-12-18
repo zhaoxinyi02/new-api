@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { forwardRef } from 'react'
 
-import { formatDuration } from '@/features/subscriptions/lib'
+import { formatSubscriptionDuration } from '@/features/subscriptions/lib'
 import {
   formatCurrencyFromUSD,
   formatLocalCurrencyAmount,
@@ -168,7 +168,7 @@ export const BillDocument = forwardRef<
   })
   const product = plan ? plan.title : t('Wallet top-up')
   const configuration = plan
-    ? `${t('Plan purchase')} · ${formatQuota(plan.total_amount)} / ${formatDuration(plan, t)}`
+    ? `${t('Plan purchase')} · ${formatQuota(plan.total_amount)} / ${formatSubscriptionDuration(subscription, plan, t)}`
     : `${t('Credits added')} ${credited}`
   const servicePeriod =
     subscription && subscription.start_time > 0

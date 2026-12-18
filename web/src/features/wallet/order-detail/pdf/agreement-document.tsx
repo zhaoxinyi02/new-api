@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { forwardRef } from 'react'
 import { t } from 'i18next'
 
-import { formatDuration } from '@/features/subscriptions/lib'
+import { formatSubscriptionDuration } from '@/features/subscriptions/lib'
 import { formatCurrencyFromUSD, formatLocalCurrencyAmount } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 
@@ -116,7 +116,7 @@ export const AgreementDocument = forwardRef<HTMLDivElement, { detail: TopupOrder
     const completeTime = formatDateTime(order.complete_time ?? order.create_time)
     const product = plan ? plan.title : t('Wallet top-up')
     const configuration = plan
-      ? `${t('Plan purchase')} · ${formatQuota(plan.total_amount)} / ${formatDuration(plan, t)}`
+      ? `${t('Plan purchase')} · ${formatQuota(plan.total_amount)} / ${formatSubscriptionDuration(subscription, plan, t)}`
       : `${t('Credits added')} ${formatCurrencyFromUSD(order.amount, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })}`
     const servicePeriod =
       subscription && subscription.start_time > 0

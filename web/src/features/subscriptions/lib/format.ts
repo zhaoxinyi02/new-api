@@ -20,7 +20,7 @@ import type { TFunction } from 'i18next'
 
 import dayjs from '@/lib/dayjs'
 
-import type { SubscriptionPlan } from '../types'
+import type { SubscriptionPlan, UserSubscription } from '../types'
 
 export function formatDuration(
   plan: Partial<SubscriptionPlan>,
@@ -42,6 +42,35 @@ export function formatDuration(
     return `${seconds} ${t('seconds')}`
   }
   return `${value} ${unitLabels[unit] || unit}`
+}
+
+/**
+ * How long a purchased subscription actually runs. A plan quotes its unit
+ * duration (a monthly plan says "1 个月") but an order can be sold for several
+ * of those units at once, so a receipt has to read the period the customer
+ * holds: 31 days is one month, 62 is two, 365 is twelve.
+ */
+export function formatSubscriptionDuration(
+  subscription: Partial<UserSubscription> | null | undefined,
+  plan: Partial<SubscriptionPlan>,
+  t: TFunction
+): string {
+  const start = Number(subscription?.start_time || 0)
+  const end = Number(subscription?.end_time || 0)
+  if (!start || !end || end <= start) {
+    return formatDuration(plan, t)
+  }
+  const from = dayjs.unix(start)
+  const to = dayjs.unix(end)
+  const months = to.diff(from, 'month', true)
+  if (months >= 1 && Math.abs(months - Math.round(months)) < 0.02) {
+    return `${Math.round(months)} ${t('months')}`
+  }
+  const days = to.diff(from, 'day', true)
+  if (days >= 1) {
+    return `${Math.round(days)} ${t('days')}`
+  }
+  return `${Math.max(1, Math.round((end - start) / 3600))} ${t('hours')}`
 }
 
 export function formatResetPeriod(

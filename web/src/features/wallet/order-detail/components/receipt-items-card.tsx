@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { TitledCard } from '@/components/ui/titled-card'
-import { formatDuration } from '@/features/subscriptions/lib'
+import { formatSubscriptionDuration } from '@/features/subscriptions/lib'
 import type {
   SubscriptionPlan,
   UserSubscription,
@@ -67,7 +67,11 @@ export function ReceiptItemsCard(props: {
   const configuration = props.plan
     ? `${t('Plan purchase')} · ${t('Points included')} ${formatQuota(grantQuota)}`
     : `${t('Credits added')} ${credited}`
-  const duration = props.plan ? formatDuration(props.plan, t) : '-'
+  // The plan quotes a monthly unit; the order may well have bought several of
+  // them, so the row states the period the subscription runs for.
+  const duration = props.plan
+    ? formatSubscriptionDuration(props.subscription, props.plan, t)
+    : '-'
   const servicePeriod =
     props.subscription && props.subscription.start_time > 0
       ? `${formatDate(props.subscription.start_time)} ~ ${formatDate(props.subscription.end_time)}`

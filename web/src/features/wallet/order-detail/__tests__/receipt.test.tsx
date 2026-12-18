@@ -387,3 +387,27 @@ it('shows the not-found state when the order cannot be loaded', async () => {
   expect(await screen.findByText('订单不存在')).toBeVisible()
   expect(screen.getByRole('button', { name: '重试' })).toBeVisible()
 })
+
+it('quotes the purchased period a multi-period subscription runs for', async () => {
+  // The plan sells one month at a time; this order bought twelve of them, so
+  // 购买时长 has to follow the subscription instead of the plan unit.
+  const start = 1796806613
+  mockApi(async () => ({
+    data: {
+      success: true,
+      data: {
+        ...planPurchaseDetail,
+        subscription: {
+          ...planPurchaseDetail.subscription,
+          start_time: start,
+          end_time: start + 365 * 86400,
+        },
+      },
+    },
+  }))
+
+  renderPage()
+
+  expect(await screen.findAllByText('12 个月')).not.toHaveLength(0)
+  expect(screen.queryByText('1 个月')).not.toBeInTheDocument()
+})
